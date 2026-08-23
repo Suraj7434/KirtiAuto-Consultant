@@ -1,0 +1,11 @@
+﻿.DS_Store
+*.log
+*.gz
+
+config.php
+admin_panel/config.php
+admin_panel/admin/config.php
+
+*.sql
+
+error_log

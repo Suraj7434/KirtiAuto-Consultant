@@ -1,0 +1,166 @@
+<?php
+
+session_start();
+if (!isset($_SESSION['loggeduser'])) {
+    header("Location:login.php");
+    exit();
+}
+include('header.php');
+$query = "SELECT * FROM quotation where registrar_id = '$ledid'";
+$result = mysqli_query($conn, $query);
+
+
+?> 
+      <div class="main-content">
+        <section class="section">
+          <div class="section-body">
+            <div class="row">
+              <div class="col-12">
+                <div class="card">
+                  <div class="card-header">
+                    <h4>Export Quotation Details</h4>
+                    <a href="search-by-date.php" class="btn btn-primary">Search by Date</a>
+                  </div>
+                  <div class="card-body">
+                      <button class="btn btn-success" onclick="exportTableToCSV('RTO')">CSV</button>
+                    <div class="table-responsive">
+                      <table class="table table-striped table-hover" id="tableExport" style="width:100%;">
+                        <thead>
+                          <tr>
+                            <th>Quotation No</th>
+                            <th>Client Name</th>
+                            <th>Vehicle No</th>
+                            <th>Transaction Amount</th>
+                            <th>Expenses Amount</th>
+                            <th>Profit</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                        <?php
+                          if (mysqli_num_rows($result) >   0) {
+
+                           while($data = mysqli_fetch_assoc($result)) { 
+                            $id1 = $data['ID'];
+                            $id = $data['quotation_no'];
+                            ?>
+                          <tr>
+                            <td>
+                            <?php echo $id ?>
+                            </td>
+                              <?php
+                              $sql1 = mysqli_query($conn, "SELECT * from customer_registration where cust_id = '$data[cust_id]' AND registrar_id = '$ledid'");
+                              while ($dataled1 = $sql1->fetch_assoc()){
+                              ?>
+                            <td><?php echo $dataled1['customer_name']; ?></td>
+                            <?php } ?>
+
+                            <td><?php echo $data['vehicle_no']; ?></td>
+                            <?php
+                             $sql = "SELECT SUM(transaction_amount) AS vehicle from quotation_transaction WHERE quotation_no ='$id' AND transaction_type ='transaction' AND registrar_id = '$ledid'";
+                             $resultv = $conn->query($sql);
+                               $rowv =  $resultv->fetch_assoc();
+                               $transt = $rowv['vehicle'];
+                             ?>
+                            <td><?php echo $rowv['vehicle']; ?></td>
+                            <?php
+                             $sql = "SELECT SUM(transaction_amount) AS vehicle from quotation_transaction WHERE quotation_no ='$id' AND transaction_type ='expenses' AND registrar_id = '$ledid'";
+                             $resulte = $conn->query($sql);
+                               $rowe =  $resulte->fetch_assoc();
+                               $expt = $rowe['vehicle'];
+                             ?>
+                            <td><?php echo $rowe['vehicle']; ?></td>
+                            <?php
+                            $profit = $transt - $expt;
+                            $totalProfit += $profit;
+                            ?>
+                             <td><?php echo $profit; ?></td>
+                            <td>
+                              <div><?php echo $data['status']; ?></div>
+                            </td>
+                          </tr>
+                          <?php
+                              }} else { ?>
+                                <tr>
+                                <td colspan="6">No data found</td>
+                                </tr>
+                            <?php } ?>
+                            <tr></tr>
+                            <tr>
+                    <td colspan="5" align="right"><b>Total Profit:</b></td>
+                    <td><b><?php echo $totalProfit; ?></b></td>
+                    <td></td>
+                </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <?php
+      include('footer.php');
+      ?>
+    </div>
+  </div>
+  <!-- General JS Scripts -->
+  <script>
+    function exportTableToCSV(filename) {
+        var csv = [];
+        var rows = document.querySelectorAll("table tr");
+
+        for (var i = 0; i < rows.length; i++) {
+            var row = [],
+                cols = rows[i].querySelectorAll("td, th");
+
+            for (var j = 0; j < cols.length; j++)
+                row.push(cols[j].innerText);
+
+            csv.push(row.join(","));
+        }
+
+        downloadCSV(csv.join("\n"), filename);
+    }
+
+    function downloadCSV(csv, filename) {
+        var csvFile;
+        var downloadLink;
+
+        csvFile = new Blob([csv], {
+            type: "text/csv"
+        });
+        downloadLink = document.createElement("a");
+        downloadLink.download = filename;
+        downloadLink.href = window.URL.createObjectURL(csvFile);
+        downloadLink.style.display = "none";
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+
+    }
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.3.1/jspdf.umd.min.js"></script>
+
+  <script src="assets/js/app.min.js"></script>
+  <!-- JS Libraies -->
+  <!-- Page Specific JS File -->
+  <script src="assets/bundles/datatables/datatables.min.js"></script>
+  <script src="assets/bundles/datatables/DataTables-1.10.16/js/dataTables.bootstrap4.min.js"></script>
+  <script src="assets/bundles/datatables/export-tables/dataTables.buttons.min.js"></script>
+  <script src="assets/bundles/datatables/export-tables/buttons.flash.min.js"></script>
+  <script src="assets/bundles/datatables/export-tables/jszip.min.js"></script>
+  <script src="assets/bundles/datatables/export-tables/pdfmake.min.js"></script>
+  <script src="assets/bundles/datatables/export-tables/vfs_fonts.js"></script>
+  <script src="assets/bundles/datatables/export-tables/buttons.print.min.js"></script>
+  <script src="assets/js/page/datatables.js"></script>
+  <!-- Template JS File -->
+  <script src="assets/js/scripts.js"></script>
+  <!-- Custom JS File -->
+  <script src="assets/js/custom.js"></script>
+</body>
+
+
+<!-- export-table.html  21 Nov 2019 03:56:01 GMT -->
+</html>
